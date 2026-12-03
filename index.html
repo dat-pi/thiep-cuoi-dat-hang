@@ -26,7 +26,8 @@
     /* Mỗi trang thiệp chiếm một màn hình và nằm giữa theo cả hai chiều */
     .man {
       --le-ngang: 12px;
-      --le-doc: 36px;
+      --le-tren: 36px;
+      --le-duoi: 36px;
       position: relative;
       display: flex;
       flex-direction: column;
@@ -34,8 +35,14 @@
       justify-content: center;
       min-height: 100vh;
       min-height: 100svh;
-      padding: var(--le-doc) var(--le-ngang);
+      padding: var(--le-tren) var(--le-ngang) var(--le-duoi);
       scroll-snap-align: start;
+    }
+
+    /* Trang đầu chừa chỗ bên dưới cho nút mũi tên, để nút không che chữ */
+    .man-dau {
+      --le-tren: 14px;
+      --le-duoi: 94px;
     }
 
     /* Mỗi trang giữ đúng tỉ lệ thiệp A6 trong Canva.
@@ -46,8 +53,8 @@
       flex-shrink: 0;
       width: 100%;
       max-width: 700px;
-      width: min(100%, max(320px, calc((100vh - 2 * var(--le-doc)) * 0.7103)));
-      width: min(100%, max(320px, calc((100svh - 2 * var(--le-doc)) * 0.7103)));
+      width: min(100%, max(320px, calc((100vh - var(--le-tren) - var(--le-duoi)) * 0.7103)));
+      width: min(100%, max(320px, calc((100svh - var(--le-tren) - var(--le-duoi)) * 0.7103)));
       aspect-ratio: 1319 / 1857;
       overflow: hidden;
       background: #e3e8e1;
@@ -55,27 +62,64 @@
       box-shadow: 0 6px 24px rgba(35, 61, 0, .18);
     }
 
-    /* Gợi ý còn trang thứ hai */
+    /* Nút mũi tên cuộn xuống trang thứ hai, luôn nằm giữa cạnh dưới màn hình */
     .xem-tiep {
-      position: absolute;
-      bottom: 4px;
+      position: fixed;
       left: 50%;
-      transform: translateX(-50%);
-      padding: 4px 14px;
-      border: 0;
-      background: none;
-      color: #233d00;
-      font: 13px/20px system-ui, -apple-system, "Segoe UI", sans-serif;
-      white-space: nowrap;
+      bottom: 14px;
+      z-index: 5;
+      width: 64px;
+      height: 64px;
+      margin-left: -32px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 3px solid #fff;
+      border-radius: 50%;
+      background: #597928;
+      color: #fff;
+      box-shadow: 0 6px 18px rgba(35, 61, 0, .35);
       cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+      animation: nhun 1.4s ease-in-out infinite;
+      transition: opacity .3s, visibility .3s;
     }
 
-    .xem-tiep span { display: inline-block; animation: nhun 1.6s ease-in-out infinite; }
+    /* Vòng sóng lan ra để dễ nhận thấy */
+    .xem-tiep::before {
+      content: "";
+      position: absolute;
+      top: -3px;
+      right: -3px;
+      bottom: -3px;
+      left: -3px;
+      border: 3px solid #597928;
+      border-radius: 50%;
+      pointer-events: none;
+      animation: lan-song 1.4s ease-out infinite;
+    }
 
-    @keyframes nhun { 50% { transform: translateY(3px); } }
+    .xem-tiep svg { width: 36px; height: 36px; animation: chi-xuong 1.4s ease-in-out infinite; }
+    .xem-tiep:focus-visible { outline: 3px solid #233d00; outline-offset: 4px; }
+
+    /* Điện thoại xoay ngang: màn hình thấp, dời nút sang góc phải để không che thiệp */
+    @media (orientation: landscape) and (max-height: 500px) {
+      .xem-tiep { left: auto; right: 28px; margin-left: 0; }
+    }
+
+    /* Đã sang trang thứ hai thì ẩn nút */
+    .xem-tiep.an { opacity: 0; visibility: hidden; }
+
+    @keyframes nhun { 50% { transform: translateY(-8px); } }
+    @keyframes chi-xuong { 50% { transform: translateY(5px); } }
+    @keyframes lan-song {
+      from { transform: scale(1); opacity: .8; }
+      to   { transform: scale(1.6); opacity: 0; }
+    }
 
     @media (prefers-reduced-motion: reduce) {
-      .xem-tiep span { animation: none; }
+      .xem-tiep, .xem-tiep::before, .xem-tiep svg { animation: none; }
+      .xem-tiep::before { display: none; }
     }
 
     .trang img {
@@ -115,15 +159,17 @@
 </head>
 <body>
 
-  <div class="man">
+  <div class="man man-dau">
     <section class="trang">
       <img src="assets/trang-1.png" width="1319" height="1860"
            alt="Nhà Gái: Ông Nguyễn Đăng Xuất, Bà Phương Thị Liên. Nhà Trai: Ông Nguyễn Tiến Sỹ, Bà Đinh Thị Thảo. Trân trọng báo tin lễ vu quy của con chúng tôi: Nguyễn Tiến Đạt (Quý Nam) và Nguyễn Diễm Hằng (Út Nữ). Được cử hành tại tư gia nhà gái vào lúc 08:00 ngày 12.12.2026 (tức ngày 04 tháng 11 năm Bính Ngọ).">
     </section>
     <!-- Dùng button thay vì link #..., vì phần sau dấu # đang dành cho ID khách -->
-    <button type="button" class="xem-tiep"
-            onclick="document.getElementById('man-moi').scrollIntoView({ behavior: 'smooth' })">
-      Vuốt lên để xem thiệp mời <span aria-hidden="true">↓</span>
+    <button type="button" class="xem-tiep" id="xem-tiep" aria-label="Cuộn xuống xem thiệp mời">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8"
+           stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M6 5.5l6 6 6-6M6 12.5l6 6 6-6"/>
+      </svg>
     </button>
   </div>
 
@@ -145,6 +191,23 @@
   </div>
 
   <script>
+    // Nút mũi tên: bấm để cuộn xuống, tự ẩn khi đã thấy trang thứ hai
+    (function () {
+      var nut = document.getElementById('xem-tiep');
+      var trangMoi = document.getElementById('man-moi');
+
+      function capNhat() {
+        nut.classList.toggle('an', trangMoi.getBoundingClientRect().top < window.innerHeight * 0.5);
+      }
+
+      nut.addEventListener('click', function () {
+        trangMoi.scrollIntoView({ behavior: 'smooth' });
+      });
+      window.addEventListener('scroll', capNhat, { passive: true });
+      window.addEventListener('resize', capNhat);
+      capNhat();
+    })();
+
     // Router tên khách:
     //   #/khach/<id>        link riêng theo ID, tạo từ bảng quản lý khách
     //   ?khach=Anh+Nam      kiểu link cũ, vẫn dùng được
