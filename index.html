@@ -96,16 +96,16 @@
   </section>
 
   <script>
-    // Tên khách lấy từ link, ví dụ: ?khach=Anh+Nam
+    // Router tên khách:
+    //   #/khach/<id>        link riêng theo ID, tạo từ bảng quản lý khách
+    //   ?khach=Anh+Nam      kiểu link cũ, vẫn dùng được
     (function () {
       var o = document.getElementById('ten-khach');
-      var ten = (new URLSearchParams(location.search).get('khach') || '')
-        .normalize('NFC').replace(/\s+/g, ' ').trim().slice(0, 60);
-      if (!ten) return;
-      o.textContent = ten;
+      var luot = 0;
 
       // Cỡ chữ theo bề rộng thiệp, tên dài thì thu nhỏ cho vừa một dòng
       function canChu() {
+        if (!o.textContent) return;
         var rong = o.parentElement.clientWidth;
         var co = rong * 0.046;
         o.style.fontSize = co + 'px';
@@ -115,11 +115,49 @@
         }
       }
 
-      canChu();
-      window.addEventListener('resize', canChu);
-      if (document.fonts) {
-        document.fonts.load('20px Tinos', ten).then(canChu, canChu);
+      function hienTen(ten) {
+        ten = (ten || '').normalize('NFC').replace(/\s+/g, ' ').trim().slice(0, 60);
+        o.textContent = ten;
+        if (!ten) return;
+        canChu();
+        if (document.fonts) document.fonts.load('20px Tinos', ten).then(canChu, canChu);
       }
+
+      function bam(chuoi) {
+        return crypto.subtle.digest('SHA-256', new TextEncoder().encode(chuoi));
+      }
+
+      // data/khach.json chỉ chứa tên đã mã hoá, phải có ID trong link mới đọc được
+      async function tenTheoId(id) {
+        var hai = await Promise.all([bam('muc:' + id), bam('khoa:' + id)]);
+        var muc = Array.from(new Uint8Array(hai[0]), function (b) {
+          return b.toString(16).padStart(2, '0');
+        }).join('').slice(0, 32);
+        var res = await fetch('data/khach.json?t=' + Date.now(), { cache: 'no-store' });
+        if (!res.ok) throw new Error('Không tải được danh sách khách: ' + res.status);
+        var goi = (await res.json()).khach[muc];
+        if (!goi) return '';
+        var b = Uint8Array.from(atob(goi), function (c) { return c.charCodeAt(0); });
+        var khoa = await crypto.subtle.importKey('raw', hai[1], 'AES-GCM', false, ['decrypt']);
+        var ro = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b.slice(0, 12) }, khoa, b.slice(12));
+        return new TextDecoder().decode(ro);
+      }
+
+      async function dinhTuyen() {
+        var lanNay = ++luot;
+        var duong = location.hash.match(/^#\/khach\/([a-z0-9]+)\/?$/i);
+        var ten = new URLSearchParams(location.search).get('khach');
+        if (duong) {
+          ten = '';
+          try { ten = await tenTheoId(duong[1].toLowerCase()); }
+          catch (loi) { console.error(loi); }
+        }
+        if (lanNay === luot) hienTen(ten);
+      }
+
+      window.addEventListener('resize', canChu);
+      window.addEventListener('hashchange', dinhTuyen);
+      dinhTuyen();
     })();
   </script>
 

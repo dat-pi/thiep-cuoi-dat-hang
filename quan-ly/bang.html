@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Quản lý khách mời</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      background: #e3e8e1;
+      color: #233d00;
+      font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+      padding: 24px 16px 48px;
+    }
+    main { max-width: 1100px; margin: 0 auto; }
+    h1 { font-size: 24px; }
+    .the { background: #fff; border-radius: 10px; padding: 16px; margin-top: 16px; }
+    .hang { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    .gian { flex: 1; }
+    textarea, input[type=text], input[type=search] {
+      font: inherit;
+      color: inherit;
+      background: #fff;
+      border: 1px solid #a1bd98;
+      border-radius: 8px;
+      padding: 8px 10px;
+    }
+    textarea { width: 100%; min-height: 90px; margin: 8px 0 10px; }
+    button {
+      font: inherit;
+      color: #fff;
+      background: #597928;
+      border: 1px solid #597928;
+      border-radius: 8px;
+      padding: 7px 13px;
+      cursor: pointer;
+    }
+    button.phu { background: #fff; color: #597928; }
+    button.xoa { background: #fff; color: #9b2c1f; border-color: #d9a7a0; }
+    button:disabled { opacity: .5; cursor: default; }
+    #bao { min-height: 22px; margin-top: 12px; font-weight: 600; white-space: pre-wrap; }
+    #bao.loi { color: #9b2c1f; }
+    .cuon { overflow-x: auto; margin-top: 12px; }
+    table { width: 100%; border-collapse: collapse; min-width: 860px; }
+    th, td { text-align: left; padding: 8px; border-bottom: 1px solid #e3e8e1; vertical-align: middle; }
+    th { font-size: 13px; }
+    td input[type=text] { width: 100%; min-width: 190px; }
+    code { font-size: 13px; }
+    td a { color: #597928; font-size: 13px; }
+    .nhan { display: inline-block; padding: 1px 9px; border-radius: 99px; font-size: 12px; white-space: nowrap; }
+    .roi { background: #dcebd3; }
+    .chua { background: #fdecc8; color: #7a4d00; }
+    .viec { white-space: nowrap; }
+    .viec button { padding: 5px 10px; font-size: 13px; margin-right: 4px; }
+    #trong { padding: 20px 8px; color: #597928; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Quản lý khách mời</h1>
+    <p>Mỗi khách có một ID và một link riêng. Thêm hoặc sửa xong, bấm <b>Đăng lên mạng</b> để link của khách hiện đúng tên.</p>
+
+    <form class="the" id="them">
+      <label for="moi"><b>Thêm khách</b> (mỗi người một dòng)</label>
+      <textarea id="moi" placeholder="Anh Nam&#10;Gia đình bác Hùng"></textarea>
+      <button type="submit">Thêm vào bảng</button>
+    </form>
+
+    <div class="the">
+      <div class="hang">
+        <input type="search" id="tim" placeholder="Tìm theo tên hoặc ID" aria-label="Tìm khách">
+        <span id="dem"></span>
+        <span class="gian"></span>
+        <button type="button" class="phu" id="chep-het">Sao chép cả bảng</button>
+        <button type="button" id="dang">Đăng lên mạng</button>
+      </div>
+      <div id="bao" role="status"></div>
+      <div class="cuon">
+        <table>
+          <thead>
+            <tr><th>#</th><th>Tên khách</th><th>ID</th><th>Link riêng</th><th>Đã gửi</th><th>Trạng thái</th><th>Thao tác</th></tr>
+          </thead>
+          <tbody id="than"></tbody>
+        </table>
+        <div id="trong"></div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    var $ = function (id) { return document.getElementById(id); };
+    var duLieu = { khach: [], canDang: false };
+
+    function bao(chu, laLoi) {
+      $('bao').textContent = chu;
+      $('bao').className = laLoi ? 'loi' : '';
+    }
+
+    async function goi(cach, duong, than) {
+      var res;
+      try {
+        res = await fetch(duong, cach === 'GET' ? {} : {
+          method: cach, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(than || {})
+        });
+      } catch (e) {
+        throw new Error('Mất kết nối. Hãy mở lại file Mo-quan-ly-khach.bat rồi tải lại trang.');
+      }
+      var kq = await res.json();
+      if (!res.ok) throw new Error(kq.loi || 'Lỗi ' + res.status);
+      return kq;
+    }
+
+    async function lam(cach, duong, than) {
+      try {
+        duLieu = await goi(cach, duong, than);
+        ve();
+        return true;
+      } catch (e) {
+        bao(e.message, true);
+        ve();
+        return false;
+      }
+    }
+
+    function chep(noiDung, xong) {
+      navigator.clipboard.writeText(noiDung).then(
+        function () { bao(xong); },
+        function () { window.prompt('Sao chép nội dung này:', noiDung); }
+      );
+    }
+
+    function o(the, thuocTinh) {
+      return Object.assign(document.createElement(the), thuocTinh || {});
+    }
+
+    function dong(k, stt) {
+      var tr = o('tr');
+      var ten = o('input', { type: 'text', value: k.ten, maxLength: 60, ariaLabel: 'Tên khách' });
+      ten.addEventListener('change', function () { lam('PATCH', '/api/khach/' + k.id, { ten: ten.value }); });
+      ten.addEventListener('keydown', function (e) { if (e.key === 'Enter') ten.blur(); });
+
+      var link = o('a', { href: k.link, target: '_blank', rel: 'noopener', textContent: '#/khach/' + k.id, title: k.link });
+
+      var gui = o('input', { type: 'checkbox', checked: k.daGui, ariaLabel: 'Đã gửi cho ' + k.ten });
+      gui.addEventListener('change', function () { lam('PATCH', '/api/khach/' + k.id, { daGui: gui.checked }); });
+
+      var nhan = o('span', { className: 'nhan ' + (k.daDang ? 'roi' : 'chua'), textContent: k.daDang ? 'Đã lên mạng' : 'Chưa đăng' });
+
+      var sao = o('button', { type: 'button', textContent: 'Sao chép link' });
+      sao.addEventListener('click', function () {
+        chep(k.link, k.daDang ? 'Đã chép link của ' + k.ten + '.'
+          : 'Đã chép link của ' + k.ten + '. Nhớ bấm "Đăng lên mạng" trước khi gửi.');
+      });
+      var xem = o('button', { type: 'button', className: 'phu', textContent: 'Xem thử' });
+      xem.addEventListener('click', function () { window.open('/thiep/#/khach/' + k.id, '_blank'); });
+      var xoa = o('button', { type: 'button', className: 'xoa', textContent: 'Xoá' });
+      xoa.addEventListener('click', function () {
+        if (window.confirm('Xoá "' + k.ten + '" khỏi bảng? ID này sẽ không khôi phục được.')) {
+          lam('DELETE', '/api/khach/' + k.id);
+        }
+      });
+
+      [stt, ten, o('code', { textContent: k.id }), link, gui, nhan].forEach(function (nd) {
+        var td = o('td');
+        td.append(nd);
+        tr.append(td);
+      });
+      var viec = o('td', { className: 'viec' });
+      viec.append(sao, xem, xoa);
+      tr.append(viec);
+      return tr;
+    }
+
+    function boDau(s) {
+      return s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/gi, 'd').toLowerCase();
+    }
+
+    function ve() {
+      var tu = boDau($('tim').value.trim());
+      var hien = [];
+      duLieu.khach.forEach(function (k, i) {
+        if (!tu || boDau(k.ten).includes(tu) || k.id.includes(tu)) hien.push(dong(k, i + 1));
+      });
+      $('than').replaceChildren.apply($('than'), hien);
+      $('trong').textContent = hien.length ? '' : (duLieu.khach.length ? 'Không tìm thấy khách nào.' : 'Chưa có khách. Thêm tên ở ô phía trên.');
+      var daGui = duLieu.khach.filter(function (k) { return k.daGui; }).length;
+      $('dem').textContent = duLieu.khach.length + ' khách, đã gửi ' + daGui;
+      $('dang').disabled = !duLieu.canDang;
+      $('dang').textContent = duLieu.canDang ? 'Đăng lên mạng' : 'Đã đăng hết';
+    }
+
+    $('them').addEventListener('submit', async function (e) {
+      e.preventDefault();
+      var ten = $('moi').value.split('\n').map(function (t) { return t.trim(); }).filter(Boolean);
+      if (!ten.length) return bao('Chưa có tên khách nào.', true);
+      if (await lam('POST', '/api/khach', { ten: ten })) {
+        $('moi').value = '';
+        bao('Đã thêm ' + ten.length + ' khách. Bấm "Đăng lên mạng" để link hoạt động.');
+      }
+    });
+
+    $('dang').addEventListener('click', async function () {
+      $('dang').disabled = true;
+      $('dang').textContent = 'Đang đăng...';
+      bao('Đang đưa danh sách lên mạng...');
+      if (await lam('POST', '/api/dang')) bao('Đã đăng. Khoảng 1 đến 2 phút nữa link của khách hiện đúng tên.');
+    });
+
+    $('chep-het').addEventListener('click', function () {
+      if (!duLieu.khach.length) return bao('Bảng đang trống.', true);
+      chep(duLieu.khach.map(function (k) { return k.ten + '\t' + k.link; }).join('\n'),
+        'Đã chép tên và link. Dán được thẳng vào Excel hoặc Google Sheets.');
+    });
+
+    $('tim').addEventListener('input', ve);
+    lam('GET', '/api/khach');
+  </script>
+</body>
+</html>
