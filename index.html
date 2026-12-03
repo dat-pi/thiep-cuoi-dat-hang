@@ -16,22 +16,66 @@
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
 
-    body {
+    html {
       background: #cfd6cd;
+      scroll-snap-type: y proximity;
+      -webkit-text-size-adjust: 100%;
+      text-size-adjust: 100%;
+    }
+
+    /* Mỗi trang thiệp chiếm một màn hình và nằm giữa theo cả hai chiều */
+    .man {
+      --le-ngang: 12px;
+      --le-doc: 36px;
+      position: relative;
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 12px;
+      justify-content: center;
+      min-height: 100vh;
+      min-height: 100svh;
+      padding: var(--le-doc) var(--le-ngang);
+      scroll-snap-align: start;
     }
 
-    /* Mỗi trang giữ đúng tỉ lệ thiệp A6 trong Canva */
+    /* Mỗi trang giữ đúng tỉ lệ thiệp A6 trong Canva.
+       Bề rộng: vừa bề ngang màn hình, vừa chiều cao màn hình (laptop),
+       tối đa 700px, và không nhỏ hơn 320px khi màn hình quá thấp (xoay ngang). */
     .trang {
       position: relative;
+      flex-shrink: 0;
       width: 100%;
-      max-width: 620px;
+      max-width: 700px;
+      width: min(100%, max(320px, calc((100vh - 2 * var(--le-doc)) * 0.7103)));
+      width: min(100%, max(320px, calc((100svh - 2 * var(--le-doc)) * 0.7103)));
       aspect-ratio: 1319 / 1857;
       overflow: hidden;
       background: #e3e8e1;
+      border-radius: 6px;
+      box-shadow: 0 6px 24px rgba(35, 61, 0, .18);
+    }
+
+    /* Gợi ý còn trang thứ hai */
+    .xem-tiep {
+      position: absolute;
+      bottom: 4px;
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 4px 14px;
+      border: 0;
+      background: none;
+      color: #233d00;
+      font: 13px/20px system-ui, -apple-system, "Segoe UI", sans-serif;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+
+    .xem-tiep span { display: inline-block; animation: nhun 1.6s ease-in-out infinite; }
+
+    @keyframes nhun { 50% { transform: translateY(3px); } }
+
+    @media (prefers-reduced-motion: reduce) {
+      .xem-tiep span { animation: none; }
     }
 
     .trang img {
@@ -67,19 +111,23 @@
     .dia-chi { left: 22%; top: 54.8%; width: 60%; height: 7.4%; }
     .ban-do  { left: 39.2%; top: 63.6%; width: 25.6%; height: 13.7%; }
 
-    @media (min-width: 640px) {
-      body { padding: 24px 0; gap: 24px; }
-      .trang { box-shadow: 0 6px 24px rgba(35, 61, 0, .18); }
-    }
   </style>
 </head>
 <body>
 
-  <section class="trang">
-    <img src="assets/trang-1.png" width="1319" height="1860"
-         alt="Nhà Gái: Ông Nguyễn Đăng Xuất, Bà Phương Thị Liên. Nhà Trai: Ông Nguyễn Tiến Sỹ, Bà Đinh Thị Thảo. Trân trọng báo tin lễ vu quy của con chúng tôi: Nguyễn Tiến Đạt (Quý Nam) và Nguyễn Diễm Hằng (Út Nữ). Được cử hành tại tư gia nhà gái vào lúc 08:00 ngày 12.12.2026 (tức ngày 04 tháng 11 năm Bính Ngọ).">
-  </section>
+  <div class="man">
+    <section class="trang">
+      <img src="assets/trang-1.png" width="1319" height="1860"
+           alt="Nhà Gái: Ông Nguyễn Đăng Xuất, Bà Phương Thị Liên. Nhà Trai: Ông Nguyễn Tiến Sỹ, Bà Đinh Thị Thảo. Trân trọng báo tin lễ vu quy của con chúng tôi: Nguyễn Tiến Đạt (Quý Nam) và Nguyễn Diễm Hằng (Út Nữ). Được cử hành tại tư gia nhà gái vào lúc 08:00 ngày 12.12.2026 (tức ngày 04 tháng 11 năm Bính Ngọ).">
+    </section>
+    <!-- Dùng button thay vì link #..., vì phần sau dấu # đang dành cho ID khách -->
+    <button type="button" class="xem-tiep"
+            onclick="document.getElementById('man-moi').scrollIntoView({ behavior: 'smooth' })">
+      Vuốt lên để xem thiệp mời <span aria-hidden="true">↓</span>
+    </button>
+  </div>
 
+  <div class="man" id="man-moi">
   <section class="trang">
     <img src="assets/trang-2.png" width="1319" height="1860"
          alt="Tiến Đạt và Diễm Hằng trân trọng kính mời đến dự buổi tiệc chung vui cùng gia đình tại tư gia nhà gái: Ngo chợ - Bình Ngô - Mão Điền - Bắc Ninh, vào ngày 11.12.2026 (tức ngày 03 tháng 11 năm Bính Ngọ).">
@@ -94,6 +142,7 @@
        href="https://www.google.com/maps/search/?api=1&amp;query=Ch%E1%BB%A3%20Ngo%2C%20M%C3%A3o%20%C4%90i%E1%BB%81n%2C%20B%E1%BA%AFc%20Ninh&amp;query_place_id=ChIJ-yU7faehNTERaaqfrFCMnL8"
        aria-label="Mở bản đồ trên Google Maps"></a>
   </section>
+  </div>
 
   <script>
     // Router tên khách:
