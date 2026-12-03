@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- Không cho máy tìm kiếm lập chỉ mục: chỉ người có link mới xem -->
+  <meta name="robots" content="noindex, nofollow">
+  <title>Thiệp cưới Tiến Đạt &amp; Diễm Hằng</title>
+  <!-- Ảnh và tiêu đề xem trước khi gửi link qua Zalo, Messenger -->
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Thiệp cưới Tiến Đạt &amp; Diễm Hằng">
+  <meta property="og:description" content="Trân trọng kính mời đến dự buổi tiệc chung vui cùng gia đình">
+  <meta property="og:url" content="https://dat-pi.github.io/thiep-cuoi-dat-hang/">
+  <meta property="og:image" content="https://dat-pi.github.io/thiep-cuoi-dat-hang/assets/trang-1.png">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      background: #cfd6cd;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+
+    /* Mỗi trang giữ đúng tỉ lệ thiệp A6 trong Canva */
+    .trang {
+      position: relative;
+      width: 100%;
+      max-width: 620px;
+      aspect-ratio: 1319 / 1857;
+      overflow: hidden;
+      background: #e3e8e1;
+    }
+
+    .trang img {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+
+    /* Vùng bấm trong suốt đặt chồng lên địa chỉ và bản đồ */
+    .mo-ban-do {
+      position: absolute;
+      display: block;
+      border-radius: 4px;
+      -webkit-tap-highlight-color: rgba(89, 121, 40, .18);
+    }
+
+    .mo-ban-do:focus-visible { outline: 3px solid #597928; }
+
+    .dia-chi { left: 22%; top: 54.8%; width: 60%; height: 7.4%; }
+    .ban-do  { left: 39.2%; top: 63.6%; width: 25.6%; height: 13.7%; }
+
+    @media (min-width: 640px) {
+      body { padding: 24px 0; gap: 24px; }
+      .trang { box-shadow: 0 6px 24px rgba(35, 61, 0, .18); }
+    }
+  </style>
+</head>
+<body>
+
+  <section class="trang">
+    <img src="assets/trang-1.png" width="1319" height="1860"
+         alt="Nhà Gái: Ông Nguyễn Đăng Xuất, Bà Phương Thị Liên. Nhà Trai: Ông Nguyễn Tiến Sỹ, Bà Đinh Thị Thảo. Trân trọng báo tin lễ vu quy của con chúng tôi: Nguyễn Tiến Đạt (Quý Nam) và Nguyễn Diễm Hằng (Út Nữ). Được cử hành tại tư gia nhà gái vào lúc 08:00 ngày 12.12.2026 (tức ngày 04 tháng 11 năm Bính Ngọ).">
+  </section>
+
+  <section class="trang">
+    <img src="assets/trang-2.png" width="1319" height="1860"
+         alt="Tiến Đạt và Diễm Hằng trân trọng kính mời đến dự buổi tiệc chung vui cùng gia đình tại tư gia nhà gái: Ngo chợ - Bình Ngô - Mão Điền - Bắc Ninh, vào ngày 11.12.2026 (tức ngày 03 tháng 11 năm Bính Ngọ).">
+
+    <!-- Muốn đổi địa điểm: sửa link href của 2 thẻ <a> bên dưới -->
+    <a class="mo-ban-do dia-chi"
+       href="https://www.google.com/maps/search/?api=1&amp;query=Ch%E1%BB%A3%20Ngo%2C%20M%C3%A3o%20%C4%90i%E1%BB%81n%2C%20B%E1%BA%AFc%20Ninh&amp;query_place_id=ChIJ-yU7faehNTERaaqfrFCMnL8"
+       aria-label="Mở địa chỉ nhà gái trên Google Maps"></a>
+    <a class="mo-ban-do ban-do"
+       href="https://www.google.com/maps/search/?api=1&amp;query=Ch%E1%BB%A3%20Ngo%2C%20M%C3%A3o%20%C4%90i%E1%BB%81n%2C%20B%E1%BA%AFc%20Ninh&amp;query_place_id=ChIJ-yU7faehNTERaaqfrFCMnL8"
+       aria-label="Mở bản đồ trên Google Maps"></a>
+  </section>
+
+</body>
+</html>
