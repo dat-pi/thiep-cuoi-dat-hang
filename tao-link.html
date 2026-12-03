@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Tạo link thiệp cho từng khách</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      background: #e3e8e1;
+      color: #233d00;
+      font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+      padding: 20px 14px 40px;
+    }
+    main { max-width: 620px; margin: 0 auto; }
+    h1 { font-size: 22px; margin-bottom: 6px; }
+    p { margin-bottom: 12px; }
+    textarea {
+      width: 100%;
+      min-height: 150px;
+      padding: 12px;
+      font: inherit;
+      color: inherit;
+      border: 1px solid #a1bd98;
+      border-radius: 8px;
+      background: #fff;
+    }
+    button {
+      font: inherit;
+      color: #fff;
+      background: #597928;
+      border: 0;
+      border-radius: 8px;
+      padding: 8px 14px;
+      cursor: pointer;
+    }
+    #chep-het { margin-top: 12px; }
+    #chep-het[hidden] { display: none; }
+    ul { list-style: none; margin-top: 16px; }
+    li {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      background: #fff;
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin-bottom: 8px;
+    }
+    li div { flex: 1; min-width: 0; }
+    li strong { display: block; }
+    li a {
+      display: block;
+      color: #597928;
+      font-size: 13px;
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Tạo link thiệp cho từng khách</h1>
+    <p>Gõ tên khách, mỗi người một dòng. Bấm <b>Sao chép</b> rồi dán vào Zalo hoặc Messenger.
+       Danh sách chỉ xử lý trên máy bạn, không gửi đi đâu và không được lưu lại.</p>
+    <textarea id="ds" aria-label="Danh sách tên khách" placeholder="Anh Nam&#10;Gia đình bác Hùng&#10;Bạn Lan và người thương"></textarea>
+    <button id="chep-het" type="button" hidden>Sao chép tất cả</button>
+    <ul id="kq"></ul>
+  </main>
+
+  <script>
+    var THIEP = 'https://dat-pi.github.io/thiep-cuoi-dat-hang/';
+    var ds = document.getElementById('ds');
+    var kq = document.getElementById('kq');
+    var chepHet = document.getElementById('chep-het');
+    var danhSach = [];
+
+    function taoLink(ten) {
+      return THIEP + '?khach=' + encodeURIComponent(ten).replace(/%20/g, '+');
+    }
+
+    function chep(noiDung, nut) {
+      var cu = nut.textContent;
+      function xong(chu) {
+        nut.textContent = chu;
+        setTimeout(function () { nut.textContent = cu; }, 1500);
+      }
+      if (!navigator.clipboard) return window.prompt('Sao chép nội dung này:', noiDung);
+      navigator.clipboard.writeText(noiDung).then(
+        function () { xong('Đã chép'); },
+        function () { window.prompt('Sao chép nội dung này:', noiDung); }
+      );
+    }
+
+    ds.addEventListener('input', function () {
+      danhSach = ds.value.split('\n')
+        .map(function (t) { return t.normalize('NFC').replace(/\s+/g, ' ').trim().slice(0, 60); })
+        .filter(Boolean)
+        .map(function (ten) { return { ten: ten, link: taoLink(ten) }; });
+
+      kq.textContent = '';
+      danhSach.forEach(function (k) {
+        var li = document.createElement('li');
+        var khung = document.createElement('div');
+        var ten = document.createElement('strong');
+        var a = document.createElement('a');
+        var nut = document.createElement('button');
+        ten.textContent = k.ten;
+        a.textContent = a.href = k.link;
+        a.target = '_blank';
+        a.rel = 'noopener';
+        nut.type = 'button';
+        nut.textContent = 'Sao chép';
+        nut.addEventListener('click', function () { chep(k.link, nut); });
+        khung.append(ten, a);
+        li.append(khung, nut);
+        kq.append(li);
+      });
+      chepHet.hidden = danhSach.length < 2;
+    });
+
+    chepHet.addEventListener('click', function () {
+      chep(danhSach.map(function (k) { return k.ten + ': ' + k.link; }).join('\n'), chepHet);
+    });
+  </script>
+</body>
+</html>
