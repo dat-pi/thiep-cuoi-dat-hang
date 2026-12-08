@@ -15,6 +15,11 @@
     }
     main { max-width: 1100px; margin: 0 auto; }
     h1 { font-size: 24px; }
+    .chon-ben { display: flex; gap: 8px; margin-top: 16px; }
+    .chon-ben button { background: #fff; color: #597928; font-weight: 600; padding: 9px 22px; }
+    .chon-ben button[aria-pressed=true] { background: #597928; color: #fff; }
+    .chung { margin-top: 10px; overflow-wrap: anywhere; }
+    .chung a { color: #597928; }
     .the { background: #fff; border-radius: 10px; padding: 16px; margin-top: 16px; }
     .hang { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
     .gian { flex: 1; }
@@ -61,8 +66,14 @@
     <h1>Quản lý khách mời</h1>
     <p>Mỗi khách có một ID và một link riêng. Thêm hoặc sửa xong, bấm <b>Đăng lên mạng</b> để link của khách hiện đúng tên.</p>
 
+    <div class="chon-ben" role="group" aria-label="Chọn danh sách khách">
+      <button type="button" data-ben="gai">Khách nhà gái</button>
+      <button type="button" data-ben="trai">Khách nhà trai</button>
+    </div>
+    <p class="chung">Thiệp chung (không ghi tên): <a id="link-chung" target="_blank" rel="noopener"></a></p>
+
     <form class="the" id="them">
-      <label for="moi"><b>Thêm khách</b> (mỗi người một dòng)</label>
+      <label for="moi"><b id="tieu-de-them">Thêm khách</b> (mỗi người một dòng)</label>
       <textarea id="moi" placeholder="Anh Nam&#10;Gia đình bác Hùng"></textarea>
       <button type="submit">Thêm vào bảng</button>
     </form>
@@ -91,6 +102,12 @@
   <script>
     var $ = function (id) { return document.getElementById(id); };
     var duLieu = { khach: [], canDang: false };
+    var TEN_BEN = { gai: 'nhà gái', trai: 'nhà trai' };
+    var ben = location.hash === '#nha-trai' ? 'trai' : 'gai';
+
+    function khachBenNay() {
+      return duLieu.khach.filter(function (k) { return k.ben === ben; });
+    }
 
     function bao(chu, laLoi) {
       $('bao').textContent = chu;
@@ -140,7 +157,8 @@
       ten.addEventListener('change', function () { lam('PATCH', '/api/khach/' + k.id, { ten: ten.value }); });
       ten.addEventListener('keydown', function (e) { if (e.key === 'Enter') ten.blur(); });
 
-      var link = o('a', { href: k.link, target: '_blank', rel: 'noopener', textContent: '#/khach/' + k.id, title: k.link });
+      var duoi = (k.ben === 'trai' ? 'nha-trai/' : '') + '#/khach/' + k.id;
+      var link = o('a', { href: k.link, target: '_blank', rel: 'noopener', textContent: duoi, title: k.link });
 
       var gui = o('input', { type: 'checkbox', checked: k.daGui, ariaLabel: 'Đã gửi cho ' + k.ten });
       gui.addEventListener('change', function () { lam('PATCH', '/api/khach/' + k.id, { daGui: gui.checked }); });
@@ -153,7 +171,7 @@
           : 'Đã chép link của ' + k.ten + '. Nhớ bấm "Đăng lên mạng" trước khi gửi.');
       });
       var xem = o('button', { type: 'button', className: 'phu', textContent: 'Xem thử' });
-      xem.addEventListener('click', function () { window.open('/thiep/#/khach/' + k.id, '_blank'); });
+      xem.addEventListener('click', function () { window.open('/thiep/' + duoi, '_blank'); });
       var xoa = o('button', { type: 'button', className: 'xoa', textContent: 'Xoá' });
       xoa.addEventListener('click', function () {
         if (window.confirm('Xoá "' + k.ten + '" khỏi bảng? ID này sẽ không khôi phục được.')) {
@@ -179,13 +197,21 @@
     function ve() {
       var tu = boDau($('tim').value.trim());
       var hien = [];
-      duLieu.khach.forEach(function (k, i) {
+      var cuaBen = khachBenNay();
+      cuaBen.forEach(function (k, i) {
         if (!tu || boDau(k.ten).includes(tu) || k.id.includes(tu)) hien.push(dong(k, i + 1));
       });
       $('than').replaceChildren.apply($('than'), hien);
-      $('trong').textContent = hien.length ? '' : (duLieu.khach.length ? 'Không tìm thấy khách nào.' : 'Chưa có khách. Thêm tên ở ô phía trên.');
-      var daGui = duLieu.khach.filter(function (k) { return k.daGui; }).length;
-      $('dem').textContent = duLieu.khach.length + ' khách, đã gửi ' + daGui;
+      $('trong').textContent = hien.length ? '' : (cuaBen.length ? 'Không tìm thấy khách nào.' : 'Chưa có khách ' + TEN_BEN[ben] + '. Thêm tên ở ô phía trên.');
+      var daGui = cuaBen.filter(function (k) { return k.daGui; }).length;
+      $('dem').textContent = cuaBen.length + ' khách ' + TEN_BEN[ben] + ', đã gửi ' + daGui;
+      $('tieu-de-them').textContent = 'Thêm khách ' + TEN_BEN[ben];
+      document.querySelectorAll('[data-ben]').forEach(function (n) {
+        n.setAttribute('aria-pressed', String(n.dataset.ben === ben));
+      });
+      if (duLieu.thiep) {
+        $('link-chung').href = $('link-chung').textContent = duLieu.thiep[ben];
+      }
       $('dang').disabled = !duLieu.canDang;
       $('dang').textContent = duLieu.canDang ? 'Đăng lên mạng' : 'Đã đăng hết';
     }
@@ -194,9 +220,12 @@
       e.preventDefault();
       var ten = $('moi').value.split('\n').map(function (t) { return t.trim(); }).filter(Boolean);
       if (!ten.length) return bao('Chưa có tên khách nào.', true);
-      if (await lam('POST', '/api/khach', { ten: ten })) {
+      // Cửa sổ đen mở từ trước còn chạy bản cũ, chưa biết chia hai bên
+      if (!duLieu.thiep) return bao('Hãy đóng cửa sổ đen đang chạy, mở lại Mo-quan-ly-khach.bat rồi tải lại trang.', true);
+      var benThem = ben;
+      if (await lam('POST', '/api/khach', { ten: ten, ben: benThem })) {
         $('moi').value = '';
-        bao('Đã thêm ' + ten.length + ' khách. Bấm "Đăng lên mạng" để link hoạt động.');
+        bao('Đã thêm ' + ten.length + ' khách ' + TEN_BEN[benThem] + '. Bấm "Đăng lên mạng" để link hoạt động.');
       }
     });
 
@@ -208,12 +237,20 @@
     });
 
     $('chep-het').addEventListener('click', function () {
-      if (!duLieu.khach.length) return bao('Bảng đang trống.', true);
-      chep(duLieu.khach.map(function (k) { return k.ten + '\t' + k.link; }).join('\n'),
+      if (!khachBenNay().length) return bao('Bảng đang trống.', true);
+      chep(khachBenNay().map(function (k) { return k.ten + '\t' + k.link; }).join('\n'),
         'Đã chép tên và link. Dán được thẳng vào Excel hoặc Google Sheets.');
     });
 
     $('tim').addEventListener('input', ve);
+    document.querySelectorAll('[data-ben]').forEach(function (n) {
+      n.addEventListener('click', function () {
+        ben = n.dataset.ben;
+        history.replaceState(null, '', ben === 'trai' ? '#nha-trai' : '#nha-gai');
+        bao('');
+        ve();
+      });
+    });
     lam('GET', '/api/khach');
   </script>
 </body>

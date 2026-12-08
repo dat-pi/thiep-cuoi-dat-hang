@@ -35,6 +35,8 @@
       padding: 8px 14px;
       cursor: pointer;
     }
+    fieldset { border: 0; display: flex; flex-wrap: wrap; gap: 18px; margin-bottom: 10px; }
+    fieldset label { cursor: pointer; }
     #chep-het { margin-top: 12px; }
     #chep-het[hidden] { display: none; }
     ul { list-style: none; margin-top: 16px; }
@@ -64,6 +66,10 @@
     <h1>Tạo link thiệp cho từng khách</h1>
     <p>Gõ tên khách, mỗi người một dòng. Bấm <b>Sao chép</b> rồi dán vào Zalo hoặc Messenger.
        Danh sách chỉ xử lý trên máy bạn, không gửi đi đâu và không được lưu lại.</p>
+    <fieldset aria-label="Chọn thiệp">
+      <label><input type="radio" name="ben" value="" checked> Thiệp nhà gái</label>
+      <label><input type="radio" name="ben" value="nha-trai/"> Thiệp nhà trai</label>
+    </fieldset>
     <textarea id="ds" aria-label="Danh sách tên khách" placeholder="Anh Nam&#10;Gia đình bác Hùng&#10;Bạn Lan và người thương"></textarea>
     <button id="chep-het" type="button" hidden>Sao chép tất cả</button>
     <ul id="kq"></ul>
@@ -77,7 +83,7 @@
     var danhSach = [];
 
     function taoLink(ten) {
-      return THIEP + '?khach=' + encodeURIComponent(ten).replace(/%20/g, '+');
+      return THIEP + document.querySelector('[name=ben]:checked').value + '?khach=' + encodeURIComponent(ten).replace(/%20/g, '+');
     }
 
     function chep(noiDung, nut) {
@@ -118,6 +124,11 @@
         kq.append(li);
       });
       chepHet.hidden = danhSach.length < 2;
+    });
+
+    // Đổi bên thì tạo lại link cho danh sách đang gõ
+    document.querySelectorAll('[name=ben]').forEach(function (o) {
+      o.addEventListener('change', function () { ds.dispatchEvent(new Event('input')); });
     });
 
     chepHet.addEventListener('click', function () {

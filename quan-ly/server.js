@@ -12,6 +12,10 @@ const { execFile } = require('child_process');
 const GOC = path.join(__dirname, '..');
 const CONG = Number(process.env.PORT) || 4545;
 const LINK_THIEP = 'https://dat-pi.github.io/thiep-cuoi-dat-hang/';
+// Hai bên có thiệp và danh sách khách riêng
+const LINK_BEN = { gai: LINK_THIEP, trai: LINK_THIEP + 'nha-trai/' };
+// Khách thêm trước khi tách hai bên đều là khách nhà gái
+const benCua = (k) => (k.ben === 'trai' ? 'trai' : 'gai');
 const KHO = path.join(__dirname, 'danh-sach-khach.json');
 const FILE_DANG = path.join(GOC, 'data', 'khach.json');
 const CHU_ID = 'abcdefghjkmnpqrstuvwxyz23456789'; // bỏ các ký tự dễ nhìn nhầm
@@ -64,12 +68,14 @@ function banDang(khach) {
 function trangThai(kho) {
   return {
     canDang: banDang(kho.khach) !== kho.banDaDang,
+    thiep: LINK_BEN,
     khach: kho.khach.map((k) => ({
       id: k.id,
       ten: k.ten,
+      ben: benCua(k),
       daGui: !!k.daGui,
       daDang: k.tenDaDang === k.ten,
-      link: `${LINK_THIEP}#/khach/${k.id}`,
+      link: `${LINK_BEN[benCua(k)]}#/khach/${k.id}`,
     })),
   };
 }
@@ -137,6 +143,11 @@ const FILE_THIEP = {
   '/thiep/': ['index.html', 'text/html; charset=utf-8'],
   '/thiep/assets/trang-1.png': ['assets/trang-1.png', 'image/png'],
   '/thiep/assets/trang-2.png': ['assets/trang-2.png', 'image/png'],
+  '/thiep/nha-trai/': ['nha-trai/index.html', 'text/html; charset=utf-8'],
+  '/thiep/assets/nha-trai-1.png': ['assets/nha-trai-1.png', 'image/png'],
+  '/thiep/assets/nha-trai-2.png': ['assets/nha-trai-2.png', 'image/png'],
+  '/thiep/thiep.css': ['thiep.css', 'text/css; charset=utf-8'],
+  '/thiep/thiep.js': ['thiep.js', 'text/javascript; charset=utf-8'],
 };
 
 async function xuLy(req, res) {
@@ -174,7 +185,7 @@ async function xuLy(req, res) {
     ten.forEach((t) => {
       const id = taoId(daCo);
       daCo.add(id);
-      kho.khach.push({ id, ten: t, daGui: false });
+      kho.khach.push({ id, ten: t, ben: benCua(than), daGui: false });
     });
     ghiKho(kho);
     return traLoi(res, 200, trangThai(kho));
